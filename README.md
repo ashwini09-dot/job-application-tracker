@@ -1,149 +1,272 @@
 # Job Application Tracker API
 
-A RESTful backend application built with **FastAPI** to help users manage and track their job applications throughout the hiring process.
+A RESTful backend application built with **FastAPI** and **MongoDB** to help users manage their job applications efficiently. The application provides secure authentication, tracks the complete job application lifecycle using a state machine, manages resumes with GridFS, and supports session-based JWT authentication.
+
+---
 
 ## Features
 
-* User authentication with JWT
-* User signup and login
-* Secure password hashing
-* Session management
-* Create job applications
-* View all job applications
-* Update job application details
-* Track application status
-* Dockerized application for easy deployment
-* MongoDB database integration
+### Authentication
+
+* User signup
+* Email verification using OTP
+* Secure login with JWT authentication
+* Encrypted Access Token and Refresh Token
+* Multi-device session management
+* Logout
+* Refresh Access Token
+
+---
+
+### Job Application Management
+
+* Create a new job application
+* Get a single application
+* Get all applications of the logged-in user
+* Update application details
+* Delete an application
+
+---
+
+### Job Status Workflow (State Machine)
+
+Supported application flow:
+
+```
+Applied
+    ↓
+Screening
+    ↓
+Interview
+    ↓
+Offer
+   ↙     ↘
+Accepted  Rejected
+```
+
+Invalid transitions are automatically rejected.
+
+Each status change is stored in the application's status history.
+
+---
+
+### Resume Management
+
+* Upload resume (PDF/DOC/DOCX)
+* Store resumes using MongoDB GridFS
+* Download uploaded resume
+
+---
+
+### Statistics
+
+View application statistics for the logged-in user.
+
+Example:
+
+* Total Applications
+* Applied
+* Screening
+* Interview
+* Offer
+* Accepted
+* Rejected
+
+---
 
 ## Tech Stack
 
-* **Backend:** FastAPI
-* **Database:** MongoDB
-* **Authentication:** JWT (JSON Web Tokens)
-* **Password Hashing:** Passlib (bcrypt)
-* **Validation:** Pydantic
-* **Containerization:** Docker
-* **Language:** Python 3.12
+* Python 3.12+
+* FastAPI
+* MongoDB
+* Motor (Async MongoDB Driver)
+* GridFS
+* JWT
+* Cryptography (Fernet Encryption)
+* Passlib (Bcrypt)
+* Pydantic v2
+* Uvicorn
+
+---
 
 ## Project Structure
 
-```text
-job_application_tracker/
-│── auth_service.py
-│── config.py
-│── database.py
-│── main.py
-│── schemas.py
-│── security.py
-│── requirements.txt
-│── Dockerfile
-│── .dockerignore
-│── .gitignore
 ```
+job_application_tracker/
+│
+├── main.py                 # FastAPI routes
+├── auth_service.py         # Business logic
+├── security.py             # JWT & authentication
+├── database.py             # MongoDB connection
+├── config.py               # Environment settings
+├── schemas.py              # Pydantic models
+├── requirements.txt
+├── Dockerfile
+└── README.md
+```
+
+---
 
 ## Installation
 
 ### Clone the repository
 
 ```bash
-git clone https://github.com/ashwini09-dot/job-application-tracker.git
-cd job-application-tracker
+git clone https://github.com/<your-username>/job_application_tracker.git
+
+cd job_application_tracker
 ```
 
-### Create a virtual environment
+---
+
+### Create Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-### Activate the virtual environment
+Activate it
 
-**Windows**
+Windows
 
 ```bash
 .venv\Scripts\activate
 ```
 
-**Linux / macOS**
+Linux/Mac
 
 ```bash
 source .venv/bin/activate
 ```
 
-### Install dependencies
+---
+
+### Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Configure MongoDB
+---
 
-Ensure MongoDB is running locally.
+### Configure Environment Variables
 
-Default configuration:
+Create a `.env` file.
 
-```python
-MONGO_URL = "mongodb://localhost:27017"
-DB_NAME = "job_appl_db"
+Example:
+
+```env
+MONGO_URL=mongodb://localhost:27017
+
+DB_NAME=job_application_tracker
+
+JWT_SECRET_KEY=your_secret_key
+
+JWT_ALGORITHM=HS256
+
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60
+
+REFRESH_TOKEN_EXPIRE_DAYS=7
+
+TOKEN_EXPIRATION_KEY=your_fernet_key
+
+MAX_SESSIONS_PER_USER=5
 ```
 
-## Run the application
+---
+
+### Run the Server
 
 ```bash
-uvicorn main:app --reload
+uvicorn job_application_tracker.main:app --reload
 ```
 
-The API will be available at:
-
-```
-http://127.0.0.1:8000
-```
+---
 
 ## API Documentation
 
-Swagger UI:
+Swagger UI
 
 ```
 http://127.0.0.1:8000/docs
 ```
 
-ReDoc:
+ReDoc
 
 ```
 http://127.0.0.1:8000/redoc
 ```
 
-## Docker
+---
 
-### Build the Docker image
+## API Endpoints
 
-```bash
-docker build -t job_application_tracker:v1 .
-```
+### Authentication
 
-### Run the Docker container
+| Method | Endpoint              | Description          |
+| ------ | --------------------- | -------------------- |
+| POST   | `/auth/signup`        | Register a new user  |
+| POST   | `/auth/generate-otp`  | Generate OTP         |
+| POST   | `/auth/verify-email`  | Verify email         |
+| POST   | `/auth/login`         | Login                |
+| POST   | `/auth/refresh-token` | Refresh access token |
+| POST   | `/auth/logout`        | Logout               |
 
-```bash
-docker run -p 8000:8000 job_application_tracker:v1
-```
+---
+
+### Job Applications
+
+| Method | Endpoint                            |
+| ------ | ----------------------------------- |
+| POST   | `/job_application/add`              |
+| GET    | `/job_application/`                 |
+| GET    | `/job_application/{id}`             |
+| PATCH  | `/job_application/app`              |
+| PATCH  | `/job_application/` (Status Update) |
+| DELETE | `/job_application/`                 |
+| GET    | `/job_application/statistics`       |
+
+---
+
+### Resume
+
+| Method | Endpoint                           |
+| ------ | ---------------------------------- |
+| POST   | `/job_application/{job_id}/resume` |
+| GET    | `/job_application/{job_id}/resume` |
+
+---
+
+## Security
+
+* Passwords are hashed using Bcrypt.
+* JWT tokens are encrypted using Fernet.
+* Protected endpoints require Bearer Authentication.
+* Users can only access their own job applications.
+* Refresh Tokens are stored securely with hashed values.
+
+---
 
 ## Future Enhancements
 
-* Resume upload support
+* Resume parsing
 * Email notifications
-* Application statistics dashboard
+* Company dashboard
 * Search and filtering
-* Interview scheduling
-* Role-based access control
 * Pagination
+* Interview scheduling
+* Notes and reminders
+* Application deadline tracking
 * Docker Compose support
 * CI/CD pipeline
-* Unit and integration testing
+* Unit and Integration Tests
+
+---
 
 ## Author
 
 **Ashwini Bandi**
 
-Biomedical Engineer | Backend Developer | FastAPI Enthusiast
+Biomedical Engineer | FastAPI Backend Developer | Python Developer
 
-GitHub: https://github.com/ashwini09-dot
+---
